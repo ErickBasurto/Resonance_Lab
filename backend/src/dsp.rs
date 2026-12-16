@@ -146,7 +146,7 @@ impl DspEngine {
             (
                 ActiveAudioSource::Wasapi,
                 sr,
-                wasapi.device_name.clone(),
+                wasapi.device_name(),
             )
         } else {
             let hop = (SYNTH_SAMPLE_RATE as usize) / 60;
@@ -159,7 +159,7 @@ impl DspEngine {
             let dev_label = if source_mode == AudioSourceMode::Auto
                 && wasapi.stream_active.load(Ordering::Relaxed)
             {
-                format!("Synthetic Auto ({})", wasapi.device_name)
+                format!("Synthetic Auto ({})", wasapi.device_name())
             } else {
                 "Synthetic DSP (48 kHz)".to_string()
             };
@@ -498,18 +498,12 @@ impl DspEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio::StereoRingBuffer;
     use crate::types::{ClientCommand, SynthPreset};
-    use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64};
 
     fn make_test_wasapi() -> WasapiState {
-        WasapiState {
-            ring: StereoRingBuffer::new(),
-            sample_rate: AtomicU32::new(48_000),
-            last_signal_ms: AtomicU64::new(0),
-            stream_active: AtomicBool::new(false),
-            device_name: "Test Device".to_string(),
-        }
+        let state = WasapiState::new_initial();
+        state.set_device_name("Test Device");
+        state
     }
 
     #[test]
